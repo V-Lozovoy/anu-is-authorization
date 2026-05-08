@@ -1,0 +1,200 @@
+{
+  "info": {
+    "name": "anu Authorization Server",
+    "description": "OAuth2 flows against the local Spring Authorization Server (http://localhost:9000).\n\n## Usage — Authorization Code flow\n1. Open this URL in a browser and log in (user / password):\n   `{{authServer}}/oauth2/authorize?response_type=code&client_id={{clientId}}&redirect_uri={{redirectUri}}&scope={{scope}}`\n2. Copy the `code` query parameter from the redirect URL.\n3. Paste it into the `code` collection variable.\n4. Run **Exchange Code for Token**.\n\nThe **Refresh Token** and **Client Credentials** requests are also included.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "authServer", "value": "http://localhost:9000" },
+    { "key": "clientId", "value": "anu-client" },
+    { "key": "clientSecret", "value": "anu-secret" },
+    { "key": "redirectUri", "value": "http://127.0.0.1:8080/login/oauth2/code/anu-client" },
+    { "key": "scope", "value": "openid profile read" },
+    { "key": "code", "value": "PASTE_CODE_HERE" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Authorize (open in browser)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{authServer}}/oauth2/authorize?response_type=code&client_id={{clientId}}&redirect_uri={{redirectUri}}&scope={{scope}}",
+          "host": ["{{authServer}}"],
+          "path": ["oauth2", "authorize"],
+          "query": [
+            { "key": "response_type", "value": "code" },
+            { "key": "client_id", "value": "{{clientId}}" },
+            { "key": "redirect_uri", "value": "{{redirectUri}}" },
+            { "key": "scope", "value": "{{scope}}" }
+          ]
+        },
+        "description": "Copy this URL and open it in a browser. After login, the browser will redirect to the redirect_uri with `?code=...`. Copy that code into the `code` variable."
+      }
+    },
+    {
+      "name": "2. Exchange Code for Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.access_token) pm.collectionVariables.set('accessToken', res.access_token);",
+              "if (res.refresh_token) pm.collectionVariables.set('refreshToken', res.refresh_token);",
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('has access_token', () => pm.expect(res).to.have.property('access_token'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            { "key": "username", "value": "{{clientId}}" },
+            { "key": "password", "value": "{{clientSecret}}" }
+          ]
+        },
+        "header": [
+          { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "grant_type", "value": "authorization_code" },
+            { "key": "code", "value": "{{code}}" },
+            { "key": "redirect_uri", "value": "{{redirectUri}}" }
+          ]
+        },
+        "url": {
+          "raw": "{{authServer}}/oauth2/token",
+          "host": ["{{authServer}}"],
+          "path": ["oauth2", "token"]
+        }
+      }
+    },
+    {
+      "name": "3. Refresh Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.access_token) pm.collectionVariables.set('accessToken', res.access_token);",
+              "if (res.refresh_token) pm.collectionVariables.set('refreshToken', res.refresh_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            { "key": "username", "value": "{{clientId}}" },
+            { "key": "password", "value": "{{clientSecret}}" }
+          ]
+        },
+        "header": [
+          { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "grant_type", "value": "refresh_token" },
+            { "key": "refresh_token", "value": "{{refreshToken}}" }
+          ]
+        },
+        "url": {
+          "raw": "{{authServer}}/oauth2/token",
+          "host": ["{{authServer}}"],
+          "path": ["oauth2", "token"]
+        }
+      }
+    },
+    {
+      "name": "4. Client Credentials",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            { "key": "username", "value": "{{clientId}}" },
+            { "key": "password", "value": "{{clientSecret}}" }
+          ]
+        },
+        "header": [
+          { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "grant_type", "value": "client_credentials" },
+            { "key": "scope", "value": "read" }
+          ]
+        },
+        "url": {
+          "raw": "{{authServer}}/oauth2/token",
+          "host": ["{{authServer}}"],
+          "path": ["oauth2", "token"]
+        }
+      }
+    },
+    {
+      "name": "5. Introspect Token",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            { "key": "username", "value": "{{clientId}}" },
+            { "key": "password", "value": "{{clientSecret}}" }
+          ]
+        },
+        "header": [
+          { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "token", "value": "{{accessToken}}" }
+          ]
+        },
+        "url": {
+          "raw": "{{authServer}}/oauth2/introspect",
+          "host": ["{{authServer}}"],
+          "path": ["oauth2", "introspect"]
+        }
+      }
+    },
+    {
+      "name": "6. JWKS",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{authServer}}/oauth2/jwks",
+          "host": ["{{authServer}}"],
+          "path": ["oauth2", "jwks"]
+        }
+      }
+    },
+    {
+      "name": "7. OIDC Discovery",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{authServer}}/.well-known/openid-configuration",
+          "host": ["{{authServer}}"],
+          "path": [".well-known", "openid-configuration"]
+        }
+      }
+    }
+  ]
+}
